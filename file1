@@ -1,0 +1,97 @@
+# Urban-Heat-Island-Mapping-using-AI
+# Synthetic Data Implementation
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error
+
+# -----------------------------
+# 1. Generate Synthetic Satellite Data
+# -----------------------------
+
+np.random.seed(42)
+
+# Simulate 1000 spatial pixels
+n_samples = 1000
+
+# NDVI (Vegetation Index) -> values between -1 and 1
+ndvi = np.random.uniform(0, 0.8, n_samples)
+
+# NDBI (Built-up Index) -> values between 0 and 1
+ndbi = np.random.uniform(0, 1, n_samples)
+
+# Elevation (meters)
+elevation = np.random.uniform(0, 500, n_samples)
+
+# Simulated Land Surface Temperature (°C)
+# Urban areas (high NDBI, low NDVI) tend to have higher temperature
+lst = (
+    30
+    + (ndbi * 10)
+    - (ndvi * 8)
+    - (elevation * 0.002)
+    + np.random.normal(0, 1, n_samples)
+)
+
+# -----------------------------
+# 2. Create DataFrame
+# -----------------------------
+
+data = pd.DataFrame({
+    "NDVI": ndvi,
+    "NDBI": ndbi,
+    "Elevation": elevation,
+    "LST": lst
+})
+
+# -----------------------------
+# 3. Train AI Model
+# -----------------------------
+
+X = data[["NDVI", "NDBI", "Elevation"]]
+y = data["LST"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+model = RandomForestRegressor(n_estimators=100, random_state=42)
+model.fit(X_train, y_train)
+
+predictions = model.predict(X_test)
+
+print("Model MAE:", mean_absolute_error(y_test, predictions))
+
+# -----------------------------
+# 4. Generate Heat Map (Grid Simulation)
+# -----------------------------
+
+grid_size = 50
+
+ndvi_grid = np.random.uniform(0, 0.8, (grid_size, grid_size))
+ndbi_grid = np.random.uniform(0, 1, (grid_size, grid_size))
+elevation_grid = np.random.uniform(0, 500, (grid_size, grid_size))
+
+grid_features = np.column_stack((
+    ndvi_grid.ravel(),
+    ndbi_grid.ravel(),
+    elevation_grid.ravel()
+))
+
+lst_grid = model.predict(grid_features)
+lst_map = lst_grid.reshape(grid_size, grid_size)
+
+# -----------------------------
+# 5. Visualization
+# -----------------------------
+
+plt.figure(figsize=(8, 6))
+plt.imshow(lst_map, cmap='hot')
+plt.colorbar(label="Land Surface Temperature (°C)")
+plt.title("Synthetic Urban Heat Island Map")
+plt.xlabel("Longitude Index")
+plt.ylabel("Latitude Index")
+plt.show()
